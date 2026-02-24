@@ -1,0 +1,61 @@
+version: 2
+
+sources:
+  - name: staging
+    schema: staging
+    tables:
+      - name: sales_cleaned
+        description: "Cleaned and validated sales events loaded by the ETL pipeline"
+        columns:
+          - name: source_id
+            tests: [not_null, unique]
+          - name: event_date
+            tests: [not_null]
+          - name: store_id
+            tests: [not_null]
+          - name: quantity
+            tests:
+              - not_null
+              - dbt_utils.accepted_range:
+                  min_value: 1
+          - name: unit_price
+            tests:
+              - not_null
+              - dbt_utils.accepted_range:
+                  min_value: 0.01
+          - name: discount_pct
+            tests:
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 100
+
+models:
+  - name: stg_sales_cleaned
+    description: "Staging view of cleaned sales events"
+    columns:
+      - name: source_id
+        tests: [not_null, unique]
+      - name: gross_revenue
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: net_revenue
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+  - name: mart_daily_revenue
+    description: "Daily revenue summary mart consumed by BI dashboards"
+    columns:
+      - name: report_date
+        tests: [not_null]
+      - name: store_id
+        tests: [not_null]
+      - name: total_orders
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: gross_revenue
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
